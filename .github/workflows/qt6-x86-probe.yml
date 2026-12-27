@@ -63,5 +63,5 @@ jobs:
         shell: pwsh
         working-directory: qtbase
         run: |
-          cmake --build . --target QtCore --parallel 2
+          cmake --build . --target Core --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
