@@ -65,3 +65,24 @@ jobs:
         run: |
           cmake --build . --target Core --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify Qt6Core.dll is x86
+        shell: pwsh
+        working-directory: qtbase
+        run: |
+          $dll = Join-Path $PWD "bin\\Qt6Core.dll"
+          if (-not (Test-Path $dll)) { throw "Qt6Core.dll was not produced." }
+          dumpbin /headers $dll | Tee-Object -FilePath "$env:GITHUB_WORKSPACE\\qtcore-dll-headers.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$env:GITHUB_WORKSPACE\\qtcore-dll-headers.txt" -SimpleMatch "14C machine (x86)")) {
+            throw "Qt6Core.dll is not a 32-bit x86 (I386) binary."
+          }
+
+      - name: Upload verified QtCore x86 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: qt6core-6.9.3-windows-x86
+          path: |
+            qtbase/bin/Qt6Core.dll
+            qtcore-dll-headers.txt
+          if-no-files-found: error
