@@ -38,7 +38,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dumpbin /headers probe.obj | Tee-Object -FilePath probe-headers.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Select-String -Path probe-headers.txt -Pattern "14C machine (x86)")) {
+          if (-not (Select-String -Path probe-headers.txt -SimpleMatch "14C machine (x86)")) {
             throw "Compiler output is not an x86 (I386) object."
           }
 
