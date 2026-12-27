@@ -67,6 +67,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build . --target tracepointgen --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build . --target tracegen --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify QtBase DLLs are x86
         shell: pwsh
