@@ -93,9 +93,69 @@ jobs:
             Copy-Item $dll "$env:GITHUB_WORKSPACE\verified-qtbase\$name"
           }
 
+      - name: Install QtBase x86 development package
+        shell: pwsh
+        working-directory: qtbase
+        run: |
+          cmake --install .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "$env:GITHUB_WORKSPACE\\qt-x86\\lib\\cmake\\Qt6\\Qt6Config.cmake")) {
+            throw "Qt6 CMake package was not installed."
+          }
+
+      - name: Check out QtSvg 6.9.3 source
+        uses: actions/checkout@v4
+        with:
+          repository: qt/qtsvg
+          ref: v6.9.3
+          path: qtsvg
+
+      - name: Build and install QtSvg x86
+        shell: pwsh
+        run: |
+          cmake -S qtsvg -B qtsvg-build -G Ninja -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE\\qt-x86" -DCMAKE_INSTALL_PREFIX="$env:GITHUB_WORKSPACE\\qt-x86" -DCMAKE_BUILD_TYPE=Release -DQT_BUILD_TESTS=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build qtsvg-build --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --install qtsvg-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dll = "$env:GITHUB_WORKSPACE\\qt-x86\\bin\\Qt6Svg.dll"
+          if (-not (Test-Path $dll)) { throw "Qt6Svg.dll was not installed." }
+          dumpbin /headers $dll | Tee-Object -FilePath "$env:GITHUB_WORKSPACE\\verified-qtbase\\Qt6Svg.dll.headers.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$env:GITHUB_WORKSPACE\\verified-qtbase\\Qt6Svg.dll.headers.txt" -SimpleMatch "14C machine (x86)")) {
+            throw "Qt6Svg.dll is not a 32-bit x86 (I386) binary."
+          }
+          Copy-Item $dll "$env:GITHUB_WORKSPACE\\verified-qtbase\\Qt6Svg.dll"
+
+      - name: Check out QtTextToSpeech 6.9.3 source
+        uses: actions/checkout@v4
+        with:
+          repository: qt/qtspeech
+          ref: v6.9.3
+          path: qtspeech
+
+      - name: Build and install QtTextToSpeech x86
+        shell: pwsh
+        run: |
+          cmake -S qtspeech -B qtspeech-build -G Ninja -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE\\qt-x86" -DCMAKE_INSTALL_PREFIX="$env:GITHUB_WORKSPACE\\qt-x86" -DCMAKE_BUILD_TYPE=Release -DQT_BUILD_TESTS=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build qtspeech-build --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --install qtspeech-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dll = "$env:GITHUB_WORKSPACE\\qt-x86\\bin\\Qt6TextToSpeech.dll"
+          if (-not (Test-Path $dll)) { throw "Qt6TextToSpeech.dll was not installed." }
+          dumpbin /headers $dll | Tee-Object -FilePath "$env:GITHUB_WORKSPACE\\verified-qtbase\\Qt6TextToSpeech.dll.headers.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$env:GITHUB_WORKSPACE\\verified-qtbase\\Qt6TextToSpeech.dll.headers.txt" -SimpleMatch "14C machine (x86)")) {
+            throw "Qt6TextToSpeech.dll is not a 32-bit x86 (I386) binary."
+          }
+          Copy-Item $dll "$env:GITHUB_WORKSPACE\\verified-qtbase\\Qt6TextToSpeech.dll"
+
       - name: Upload verified QtBase x86 build
         uses: actions/upload-artifact@v4
         with:
-          name: qt6base-6.9.3-windows-x86
+          name: qt6-modules-6.9.3-windows-x86
           path: verified-qtbase/
           if-no-files-found: error
