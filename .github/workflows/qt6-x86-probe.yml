@@ -159,3 +159,4 @@ jobs:
           name: qt6-modules-6.9.3-windows-x86
           path: verified-qtbase/
           if-no-files-found: error
+# Trigger a fresh validation run for the added QtSvg and QtTextToSpeech builds.
