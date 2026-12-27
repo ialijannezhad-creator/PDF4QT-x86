@@ -30,9 +30,16 @@ jobs:
         shell: pwsh
         run: |
           where.exe cl
-          cl /Bv
           if (-not $env:VSCMD_ARG_TGT_ARCH -or $env:VSCMD_ARG_TGT_ARCH -ne "x86") {
             throw "MSVC environment is not targeting x86."
+          }
+          Set-Content -Path probe.c -Value "int main(void) { return 0; }"
+          cl /nologo /c probe.c /Fo:probe.obj
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dumpbin /headers probe.obj | Tee-Object -FilePath probe-headers.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path probe-headers.txt -Pattern "14C machine (x86)")) {
+            throw "Compiler output is not an x86 (I386) object."
           }
 
       - name: Check out Qt 6.9.3 source
