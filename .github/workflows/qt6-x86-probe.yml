@@ -1,0 +1,60 @@
+name: Qt 6 x86 feasibility probe
+
+on:
+  push:
+    branches:
+      - windows-x86-port
+    paths:
+      - ".github/workflows/qt6-x86-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qtbase-x86:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Set up MSVC x86 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check x86 compiler
+        shell: pwsh
+        run: |
+          where.exe cl
+          cl /Bv
+          if (-not $env:VSCMD_ARG_TGT_ARCH -or $env:VSCMD_ARG_TGT_ARCH -ne "x86") {
+            throw "MSVC environment is not targeting x86."
+          }
+
+      - name: Check out Qt 6.9.3 source
+        uses: actions/checkout@v4
+        with:
+          repository: qt/qtbase
+          ref: v6.9.3
+          path: qtbase
+
+      - name: Configure QtBase for x86
+        shell: pwsh
+        working-directory: qtbase
+        run: |
+          cmake --version
+          ninja --version
+          python --version
+          .\configure.bat -prefix "$env:GITHUB_WORKSPACE\qt-x86" -release -opensource -confirm-license -nomake examples -nomake tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build QtCore x86
+        shell: pwsh
+        working-directory: qtbase
+        run: |
+          cmake --build . --target QtCore --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
